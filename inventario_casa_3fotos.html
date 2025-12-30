@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Casa Boadilla - Multi-Foto</title>
+    
+    <!-- SheetJS para exportar Excel real -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: fit-content;
+        }
+
+        .form-title {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .required::after {
+            content: ' *';
+            color: #e74c3c;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .photos-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .photos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .photo-slot {
+            aspect-ratio: 1;
+            background: white;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .photo-slot:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .photo-slot.has-photo {
+            border: 2px solid #667eea;
+            cursor: default;
+        }
+
+        .photo-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .photo-slot-content {
+            z-index: 1;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .photo-slot.has-photo .photo-slot-content {
+            display: none;
+        }
+
+        .photo-slot-number {
+            font-size: 24px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+
+        .photo-slot-text {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .photo-actions {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: none;
+            gap: 5px;
+            z-index: 2;
+        }
+
+        .photo-slot.has-photo:hover .photo-actions {
+            display: flex;
+        }
+
+        .photo-action-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 4px;
+            padding: 5px 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .photo-action-btn:hover {
+            background: white;
+        }
+
+        .photo-action-btn.delete {
+            color: #e74c3c;
+        }
+
+        .photo-action-btn.view {
+            color: #667eea;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .inventory-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            flex: 1;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .id-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .photos-cell {
+            display: flex;
+            gap: 5px;
+        }
+
+        .photo-thumbnail {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .photo-thumbnail:hover {
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+
+        .no-photo {
+            width: 50px;
+            height: 50px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            font-size: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .photo-count-badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-nuevo {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-muy-bueno {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-bueno {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status-regular {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-malo {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .action-mantener {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .action-vender {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .action-donar {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-tirar {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .action-reparar {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 18px;
+            color: #666;
+            transition: color 0.3s;
+        }
+
+        .btn-icon:hover {
+            color: #667eea;
+        }
+
+        .btn-icon.delete:hover {
+            color: #e74c3c;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: #333;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        .photo-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            cursor: pointer;
+        }
+
+        .photo-modal-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+        }
+
+        .photo-modal img {
+            max-width: 100%;
+            max-height: 90vh;
+            object-fit: contain;
+        }
+
+        .photo-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 20px 15px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .photo-nav:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .photo-nav.prev {
+            left: 20px;
+        }
+
+        .photo-nav.next {
+            right: 20px;
+        }
+
+        .photo-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 2000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            flex: 1;
+            min-width: 150px;
+            max-width: 200px;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .summary-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            color: #666;
+        }
+
+        .summary-count {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header con estadísticas -->
+        <div class="header">
+            <h1>🏠 Inventario Casa Boadilla - Multi-Foto</h1>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalItems">0</div>
+                    <div class="stat-label">Objetos Totales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalRooms">0</div>
+                    <div class="stat-label">Estancias</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalValue">0€</div>
+                    <div class="stat-label">Valor Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalPhotos">0</div>
+                    <div class="stat-label">Total Fotos</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Panel de formulario -->
+            <div class="form-panel">
+                <h2 class="form-title">➕ Añadir Objeto</h2>
+                <form id="inventoryForm">
+                    <div class="form-group">
+                        <label for="estancia" class="required">Estancia</label>
+                        <select id="estancia" required>
+                            <option value="">Seleccionar...</option>
+			    <option value="Aseo Planta Baja">Aseo Planta Baja</option>
+                            <option value="Cocina">Cocina</option>
+                            <option value="Cuarto de estar">Cuarto de estar</option>
+                            <option value="Despacho">Despacho</option>
+                            <option value="Salón">Salón</option>
+                            <option value="Recibidor">Recibidor</option>
+                            <option value="Distribuidor">Distribuidor</option>
+                            <option value="Baño en suite">Baño en suite</option>
+                            <option value="Dormitorio principal">Dormitorio principal</option>
+                            <option value="Dormitorio Marta">Dormitorio Marta</option>
+                            <option value="Dormitorio amarillo">Dormitorio amarillo</option>
+                            <option value="Dormitorio invitados">Dormitorio invitados</option>
+                            <option value="Baño Marta">Baño Marta</option>
+                            <option value="Baño Invitados">Baño Invitados</option>
+                            <option value="Garaje">Garaje</option>
+                            <option value="Jardín">Jardín</option>
+                            <option value="Trastero">Trastero</option>
+                            <option value="Lavadero">Lavadero</option>
+                            <option value="Gimnasio">Gimnasio</option>
+                            
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categoria">Categoría</label>
+                        <select id="categoria">
+                            <option value="">Seleccionar...</option>
+                            <option value="Cocina">Cocina</option>
+                            <option value="Decoración">Decoración</option>
+                            <option value="Electrónica">Electrónica</option>
+                            <option value="Herramienta">Herramienta</option>
+                            <option value="Libro/papelería">Libro/papelería</option>
+                            <option value="Mueble">Mueble</option>
+                            <option value="Ropa">Ropa</option>
+                            <option value="Juguete">Juguete</option>
+                            <option value="Deporte">Deporte</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="descripcion" class="required">Descripción</label>
+                        <input type="text" id="descripcion" placeholder="Ej: Mesa de madera roble" required>
+                    </div>
+
+                    <!-- Sección de fotos múltiples -->
+                    <div class="photos-section">
+                        <label>📷 Fotografías del objeto (hasta 3)</label>
+                        <div class="photos-grid" id="photosGrid">
+                            <input type="file" id="photoInput1" class="hidden-input" accept="image/*" capture="environment">
+                            <input type="file" id="photoInput2" class="hidden-input" accept="image/*" capture="environment">
+                            <input type="file" id="photoInput3" class="hidden-input" accept="image/*" capture="environment">
+                            
+                            <div class="photo-slot" id="photoSlot1" onclick="selectPhoto(1)">
+                                <img id="photoPreview1" style="display: none;">
+                                <div class="photo-slot-content">
+                                    <div class="photo-slot-number">1️⃣</div>
+                                    <div class="photo-slot-text">Foto principal</div>
+                                </div>
+                                <div class="photo-actions">
+                                    <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewPhoto(1)">👁️</button>
+                                    <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removePhoto(1)">🗑️</button>
+                                </div>
+                            </div>
+                            
+                            <div class="photo-slot" id="photoSlot2" onclick="selectPhoto(2)">
+                                <img id="photoPreview2" style="display: none;">
+                                <div class="photo-slot-content">
+                                    <div class="photo-slot-number">2️⃣</div>
+                                    <div class="photo-slot-text">Foto detalle</div>
+                                </div>
+                                <div class="photo-actions">
+                                    <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewPhoto(2)">👁️</button>
+                                    <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removePhoto(2)">🗑️</button>
+                                </div>
+                            </div>
+                            
+                            <div class="photo-slot" id="photoSlot3" onclick="selectPhoto(3)">
+                                <img id="photoPreview3" style="display: none;">
+                                <div class="photo-slot-content">
+                                    <div class="photo-slot-number">3️⃣</div>
+                                    <div class="photo-slot-text">Foto extra</div>
+                                </div>
+                                <div class="photo-actions">
+                                    <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewPhoto(3)">👁️</button>
+                                    <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removePhoto(3)">🗑️</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="estado">Estado</label>
+                            <select id="estado">
+                                <option value="">Seleccionar...</option>
+                                <option value="Nuevo">Nuevo</option>
+                                <option value="Muy bueno">Muy bueno</option>
+                                <option value="Bueno">Bueno</option>
+                                <option value="Regular">Regular</option>
+                                <option value="Malo">Malo</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="accion">Acción</label>
+                            <select id="accion">
+                                <option value="">Seleccionar...</option>
+                                <option value="Mantener">Mantener</option>
+                                <option value="Vender">Vender</option>
+                                <option value="Donar">Donar</option>
+                                <option value="Tirar">Tirar</option>
+                                <option value="Reparar">Reparar</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cantidad">Cantidad</label>
+                            <input type="number" id="cantidad" min="1" value="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="precio">Precio (€)</label>
+                            <input type="number" id="precio" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notas">Notas / Observaciones</label>
+                        <textarea id="notas" placeholder="Información adicional..."></textarea>
+                    </div>
+
+                    <div class="btn-group">
+                        <button type="submit" class="btn btn-primary">
+                            💾 Guardar
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">
+                            🔄 Limpiar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Panel de inventario -->
+            <div class="inventory-panel">
+                <div class="panel-header">
+                    <h2 class="form-title">📦 Inventario</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-success" onclick="exportarExcel()">
+                            📊 Exportar Excel
+                        </button>
+                        <button class="btn btn-secondary" onclick="mostrarResumen()">
+                            📈 Resumen
+                        </button>
+                        <button class="btn btn-danger" onclick="confirmarBorradoTotal()">
+                            🗑️ Borrar Todo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="filter-section">
+                    <select class="filter-select" id="filterEstancia" onchange="aplicarFiltros()">
+                        <option value="">Todas las estancias</option>
+                    </select>
+                    <select class="filter-select" id="filterCategoria" onchange="aplicarFiltros()">
+                        <option value="">Todas las categorías</option>
+                    </select>
+                    <select class="filter-select" id="filterEstado" onchange="aplicarFiltros()">
+                        <option value="">Todos los estados</option>
+                    </select>
+                    <select class="filter-select" id="filterAccion" onchange="aplicarFiltros()">
+                        <option value="">Todas las acciones</option>
+                    </select>
+                </div>
+
+                <!-- Búsqueda -->
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Buscar por ID o descripción..." onkeyup="buscarEnInventario()">
+                    <button class="btn btn-secondary" onclick="limpiarBusqueda()">Limpiar</button>
+                </div>
+
+                <!-- Tabla de inventario -->
+                <div class="table-container">
+                    <table id="inventoryTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Fotos</th>
+                                <th>Estancia</th>
+                                <th>Categoría</th>
+                                <th>Descripción</th>
+                                <th>Estado</th>
+                                <th>Acción</th>
+                                <th>Cant.</th>
+                                <th>Precio</th>
+                                <th>Total</th>
+                                <th>Notas</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryBody">
+                            <!-- Los items se añadirán aquí dinámicamente -->
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <div class="empty-state-icon">📦</div>
+                        <h3>No hay objetos en el inventario</h3>
+                        <p>Comienza añadiendo tu primer objeto usando el formulario</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de edición -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">✏️ Editar Objeto</h3>
+                <button class="close-modal" onclick="cerrarModal()">&times;</button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <!-- Los campos del formulario se copiarán dinámicamente -->
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de resumen -->
+    <div id="summaryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">📊 Resumen del Inventario</h3>
+                <button class="close-modal" onclick="cerrarResumen()">&times;</button>
+            </div>
+            <div id="summaryContent">
+                <!-- El contenido del resumen se generará dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para ver foto ampliada con navegación -->
+    <div id="photoModal" class="photo-modal" onclick="cerrarFotoModal(event)">
+        <div class="photo-modal-content">
+            <img id="photoModalImg" src="" alt="Foto ampliada">
+            <button class="photo-nav prev" onclick="event.stopPropagation(); navegarFoto(-1)">❮</button>
+            <button class="photo-nav next" onclick="event.stopPropagation(); navegarFoto(1)">❯</button>
+            <div class="photo-indicator" id="photoIndicator">1 / 3</div>
+        </div>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Estado de la aplicación
+        let inventory = [];
+        let filteredInventory = [];
+        let editingId = null;
+        let currentPhotos = [null, null, null];
+        let currentEditPhotos = [null, null, null];
+        let viewingPhotos = [];
+        let currentPhotoIndex = 0;
+
+        // Cargar datos al iniciar
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarInventario();
+            actualizarEstadisticas();
+            actualizarFiltros();
+            
+            // Configurar inputs de fotos
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById(`photoInput${i}`).addEventListener('change', function(e) {
+                    handlePhotoSelect(e, i);
+                });
+            }
+        });
+
+        // Seleccionar foto
+        function selectPhoto(slot) {
+            if (!currentPhotos[slot - 1]) {
+                document.getElementById(`photoInput${slot}`).click();
+            }
+        }
+
+        // Manejar selección de foto
+        function handlePhotoSelect(e, slot) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    currentPhotos[slot - 1] = event.target.result;
+                    actualizarPhotoSlot(slot, event.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Actualizar slot de foto
+        function actualizarPhotoSlot(slot, imageSrc) {
+            const photoSlot = document.getElementById(`photoSlot${slot}`);
+            const photoPreview = document.getElementById(`photoPreview${slot}`);
+            
+            if (imageSrc) {
+                photoPreview.src = imageSrc;
+                photoPreview.style.display = 'block';
+                photoSlot.classList.add('has-photo');
+            } else {
+                photoPreview.src = '';
+                photoPreview.style.display = 'none';
+                photoSlot.classList.remove('has-photo');
+            }
+        }
+
+        // Remover foto
+        function removePhoto(slot) {
+            currentPhotos[slot - 1] = null;
+            actualizarPhotoSlot(slot, null);
+            document.getElementById(`photoInput${slot}`).value = '';
+        }
+
+        // Vista previa de foto
+        function previewPhoto(slot) {
+            if (currentPhotos[slot - 1]) {
+                viewingPhotos = [currentPhotos[slot - 1]];
+                currentPhotoIndex = 0;
+                mostrarFotoModal();
+            }
+        }
+
+        // Ver fotos del inventario
+        function verFotos(id) {
+            const item = inventory.find(i => i.id === id);
+            if (item && item.photos) {
+                viewingPhotos = item.photos.filter(photo => photo !== null);
+                currentPhotoIndex = 0;
+                mostrarFotoModal();
+            }
+        }
+
+        // Mostrar modal de fotos
+        function mostrarFotoModal() {
+            if (viewingPhotos.length > 0) {
+                document.getElementById('photoModalImg').src = viewingPhotos[currentPhotoIndex];
+                document.getElementById('photoIndicator').textContent = `${currentPhotoIndex + 1} / ${viewingPhotos.length}`;
+                document.getElementById('photoModal').style.display = 'flex';
+                
+                // Mostrar/ocultar navegación
+                document.querySelector('.photo-nav.prev').style.display = viewingPhotos.length > 1 ? 'block' : 'none';
+                document.querySelector('.photo-nav.next').style.display = viewingPhotos.length > 1 ? 'block' : 'none';
+            }
+        }
+
+        // Navegar entre fotos
+        function navegarFoto(direction) {
+            currentPhotoIndex += direction;
+            if (currentPhotoIndex < 0) currentPhotoIndex = viewingPhotos.length - 1;
+            if (currentPhotoIndex >= viewingPhotos.length) currentPhotoIndex = 0;
+            
+            document.getElementById('photoModalImg').src = viewingPhotos[currentPhotoIndex];
+            document.getElementById('photoIndicator').textContent = `${currentPhotoIndex + 1} / ${viewingPhotos.length}`;
+        }
+
+        // Cerrar modal de foto
+        function cerrarFotoModal(event) {
+            if (!event || event.target.id === 'photoModal') {
+                document.getElementById('photoModal').style.display = 'none';
+            }
+        }
+
+        // Generar ID único
+        function generarIDUnico() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let id;
+            do {
+                id = '';
+                for (let i = 0; i < 6; i++) {
+                    id += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+            } while (inventory.some(item => item.id === id));
+            return id;
+        }
+
+        // Guardar en localStorage
+        function guardarInventario() {
+            // Separar fotos del inventario principal
+            const inventoryData = inventory.map(item => ({
+                ...item,
+                hasPhotos: item.photos ? item.photos.filter(p => p).length : 0
+            }));
+            
+            localStorage.setItem('inventarioBoadillaMulti', JSON.stringify(inventoryData));
+            
+            // Guardar fotos por separado
+            inventory.forEach(item => {
+                if (item.photos && item.photos.length > 0) {
+                    item.photos.forEach((photo, index) => {
+                        if (photo) {
+                            localStorage.setItem(`photo_${item.id}_${index}`, photo);
+                        }
+                    });
+                }
+            });
+        }
+
+        // Cargar desde localStorage
+        function cargarInventario() {
+            const stored = localStorage.getItem('inventarioBoadillaMulti');
+            if (stored) {
+                const inventoryData = JSON.parse(stored);
+                
+                // Recuperar fotos
+                inventory = inventoryData.map(item => {
+                    const photos = [];
+                    if (item.hasPhotos) {
+                        for (let i = 0; i < 3; i++) {
+                            const photo = localStorage.getItem(`photo_${item.id}_${i}`);
+                            photos.push(photo || null);
+                        }
+                    }
+                    return { ...item, photos: photos.length > 0 ? photos : [null, null, null] };
+                });
+                
+                filteredInventory = [...inventory];
+                renderizarTabla();
+            } else {
+                inventory = [];
+                filteredInventory = [];
+            }
+        }
+
+        // Manejar envío del formulario
+        document.getElementById('inventoryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const item = {
+                id: generarIDUnico(),
+                estancia: document.getElementById('estancia').value,
+                categoria: document.getElementById('categoria').value || '',
+                descripcion: document.getElementById('descripcion').value,
+                estado: document.getElementById('estado').value || '',
+                accion: document.getElementById('accion').value || '',
+                cantidad: parseInt(document.getElementById('cantidad').value) || 1,
+                precio: parseFloat(document.getElementById('precio').value) || 0,
+                photos: [...currentPhotos],
+                notas: document.getElementById('notas').value || '',
+                fechaAlta: new Date().toISOString()
+            };
+
+            inventory.push(item);
+            guardarInventario();
+            renderizarTabla();
+            actualizarEstadisticas();
+            actualizarFiltros();
+            limpiarFormularioSinConfirmar();
+            
+            const photosCount = currentPhotos.filter(p => p).length;
+            mostrarToast(`✅ Objeto añadido con ID: ${item.id} y ${photosCount} foto(s)`);
+        });
+
+        // Limpiar formulario
+        function limpiarFormulario() {
+            if (confirm('¿Deseas limpiar el formulario?')) {
+                limpiarFormularioSinConfirmar();
+            }
+        }
+
+        function limpiarFormularioSinConfirmar() {
+            document.getElementById('inventoryForm').reset();
+            currentPhotos = [null, null, null];
+            for (let i = 1; i <= 3; i++) {
+                actualizarPhotoSlot(i, null);
+                document.getElementById(`photoInput${i}`).value = '';
+            }
+        }
+
+        // Renderizar tabla
+        function renderizarTabla() {
+            const tbody = document.getElementById('inventoryBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (filteredInventory.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            tbody.innerHTML = filteredInventory.map(item => {
+                const photos = item.photos || [null, null, null];
+                const photosHtml = photos.map((photo, index) => {
+                    if (photo) {
+                        return `<img src="${photo}" class="photo-thumbnail" onclick="verFotoIndividual('${item.id}', ${index})" alt="Foto ${index + 1}">`;
+                    }
+                    return '';
+                }).join('');
+                
+                const photoCount = photos.filter(p => p).length;
+                
+                return `
+                <tr>
+                    <td><span class="id-badge">${item.id}</span></td>
+                    <td>
+                        <div class="photos-cell">
+                            ${photoCount > 0 ? photosHtml : '<div class="no-photo">📷</div>'}
+                        </div>
+                    </td>
+                    <td>${item.estancia}</td>
+                    <td>${item.categoria}</td>
+                    <td><strong>${item.descripcion}</strong></td>
+                    <td>${item.estado ? `<span class="status-badge status-${item.estado.toLowerCase().replace(' ', '-')}">${item.estado}</span>` : '-'}</td>
+                    <td>${item.accion ? `<span class="action-badge action-${item.accion.toLowerCase()}">${item.accion}</span>` : '-'}</td>
+                    <td>${item.cantidad}</td>
+                    <td>${item.precio ? item.precio.toFixed(2) + '€' : '-'}</td>
+                    <td><strong>${(item.cantidad * item.precio).toFixed(2)}€</strong></td>
+                    <td>${item.notas ? `<span title="${item.notas}">${item.notas.substring(0, 30)}${item.notas.length > 30 ? '...' : ''}</span>` : '-'}</td>
+                    <td>
+                        <button class="btn-icon" onclick="editarItem('${item.id}')" title="Editar">✏️</button>
+                        <button class="btn-icon delete" onclick="eliminarItem('${item.id}')" title="Eliminar">🗑️</button>
+                    </td>
+                </tr>
+            `;
+            }).join('');
+        }
+
+        // Ver foto individual
+        function verFotoIndividual(id, photoIndex) {
+            const item = inventory.find(i => i.id === id);
+            if (item && item.photos) {
+                viewingPhotos = item.photos.filter(photo => photo !== null);
+                currentPhotoIndex = photoIndex;
+                mostrarFotoModal();
+            }
+        }
+
+        // Actualizar estadísticas
+        function actualizarEstadisticas() {
+            document.getElementById('totalItems').textContent = inventory.length;
+            
+            const estancias = [...new Set(inventory.map(item => item.estancia))];
+            document.getElementById('totalRooms').textContent = estancias.length;
+            
+            const valorTotal = inventory.reduce((sum, item) => sum + (item.cantidad * item.precio), 0);
+            document.getElementById('totalValue').textContent = valorTotal.toFixed(2) + '€';
+            
+            const totalPhotos = inventory.reduce((sum, item) => {
+                return sum + (item.photos ? item.photos.filter(p => p).length : 0);
+            }, 0);
+            document.getElementById('totalPhotos').textContent = totalPhotos;
+        }
+
+        // Buscar en inventario
+        function buscarEnInventario() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (searchTerm === '') {
+                filteredInventory = [...inventory];
+            } else {
+                filteredInventory = inventory.filter(item => 
+                    item.id.toLowerCase().includes(searchTerm) ||
+                    item.descripcion.toLowerCase().includes(searchTerm) ||
+                    item.estancia.toLowerCase().includes(searchTerm) ||
+                    item.categoria.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            renderizarTabla();
+        }
+
+        // Limpiar búsqueda
+        function limpiarBusqueda() {
+            document.getElementById('searchInput').value = '';
+            filteredInventory = [...inventory];
+            aplicarFiltros();
+        }
+
+        // Actualizar opciones de filtros
+        function actualizarFiltros() {
+            const estancias = [...new Set(inventory.map(item => item.estancia).filter(Boolean))];
+            const categorias = [...new Set(inventory.map(item => item.categoria).filter(Boolean))];
+            const estados = [...new Set(inventory.map(item => item.estado).filter(Boolean))];
+            const acciones = [...new Set(inventory.map(item => item.accion).filter(Boolean))];
+
+            actualizarSelectFiltro('filterEstancia', estancias, 'Todas las estancias');
+            actualizarSelectFiltro('filterCategoria', categorias, 'Todas las categorías');
+            actualizarSelectFiltro('filterEstado', estados, 'Todos los estados');
+            actualizarSelectFiltro('filterAccion', acciones, 'Todas las acciones');
+        }
+
+        // Actualizar un select de filtro
+        function actualizarSelectFiltro(selectId, opciones, textoDefault) {
+            const select = document.getElementById(selectId);
+            const valorActual = select.value;
+            
+            select.innerHTML = `<option value="">${textoDefault}</option>`;
+            opciones.sort().forEach(opcion => {
+                select.innerHTML += `<option value="${opcion}">${opcion}</option>`;
+            });
+            
+            select.value = valorActual;
+        }
+
+        // Aplicar filtros
+        function aplicarFiltros() {
+            const filterEstancia = document.getElementById('filterEstancia').value;
+            const filterCategoria = document.getElementById('filterCategoria').value;
+            const filterEstado = document.getElementById('filterEstado').value;
+            const filterAccion = document.getElementById('filterAccion').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredInventory = inventory.filter(item => {
+                const cumpleEstancia = !filterEstancia || item.estancia === filterEstancia;
+                const cumpleCategoria = !filterCategoria || item.categoria === filterCategoria;
+                const cumpleEstado = !filterEstado || item.estado === filterEstado;
+                const cumpleAccion = !filterAccion || item.accion === filterAccion;
+                const cumpleBusqueda = !searchTerm || 
+                    item.id.toLowerCase().includes(searchTerm) ||
+                    item.descripcion.toLowerCase().includes(searchTerm);
+
+                return cumpleEstancia && cumpleCategoria && cumpleEstado && cumpleAccion && cumpleBusqueda;
+            });
+
+            renderizarTabla();
+        }
+
+        // Editar item
+        function editarItem(id) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+
+            editingId = id;
+            currentEditPhotos = item.photos ? [...item.photos] : [null, null, null];
+            
+            // Crear formulario de edición
+            const editForm = document.getElementById('editForm');
+            editForm.innerHTML = `
+                <div class="form-group">
+                    <label class="required">Estancia</label>
+                    <select id="editEstancia" required>
+                        <option value="">Seleccionar...</option>
+                        <option value="Aseo Planta Baja">Aseo Planta Baja</option>
+                        <option value="Cocina">Cocina</option>
+                        <option value="Cuarto de estar">Cuarto de estar</option>
+                        <option value="Despacho">Despacho</option>
+                        <option value="Salón">Salón</option>
+                        <option value="Recibidor">Recibidor</option>
+                        <option value="Distribuidor">Distribuidor</option>
+                        <option value="Baño en suite">Baño en suite</option>
+                        <option value="Dormitorio principal">Dormitorio principal</option>
+                        <option value="Dormitorio Marta">Dormitorio Marta</option>
+                        <option value="Dormitorio amarillo">Dormitorio amarillo</option>
+                        <option value="Dormitorio invitados">Dormitorio invitados</option>
+                        <option value="Baño Marta">Baño Marta</option>
+                        <option value="Baño Invitados">Baño Invitados</option>
+                        <option value="Garaje">Garaje</option>
+                        <option value="Jardín">Jardín</option>
+                        <option value="Trastero">Trastero</option>
+                        <option value="Lavadero">Lavadero</option>
+                        <option value="Gimnasio">Gimnasio</option>
+
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Categoría</label>
+                    <select id="editCategoria">
+                        <option value="">Seleccionar...</option>
+                        <option value="Cocina">Cocina</option>
+                        <option value="Decoración">Decoración</option>
+                        <option value="Electrónica">Electrónica</option>
+                        <option value="Herramienta">Herramienta</option>
+                        <option value="Libro/papelería">Libro/papelería</option>
+                        <option value="Mueble">Mueble</option>
+                        <option value="Ropa">Ropa</option>
+                        <option value="Juguete">Juguete</option>
+                        <option value="Deporte">Deporte</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="required">Descripción</label>
+                    <input type="text" id="editDescripcion" value="${item.descripcion}" required>
+                </div>
+                
+                <!-- Sección de fotos en edición -->
+                <div class="photos-section">
+                    <label>📷 Fotografías del objeto (hasta 3)</label>
+                    <div class="photos-grid" id="editPhotosGrid">
+                        <input type="file" id="editPhotoInput1" class="hidden-input" accept="image/*" capture="environment">
+                        <input type="file" id="editPhotoInput2" class="hidden-input" accept="image/*" capture="environment">
+                        <input type="file" id="editPhotoInput3" class="hidden-input" accept="image/*" capture="environment">
+                        
+                        <div class="photo-slot" id="editPhotoSlot1" onclick="selectEditPhoto(1)">
+                            <img id="editPhotoPreview1" style="${currentEditPhotos[0] ? '' : 'display: none;'}" src="${currentEditPhotos[0] || ''}">
+                            <div class="photo-slot-content">
+                                <div class="photo-slot-number">1️⃣</div>
+                                <div class="photo-slot-text">Foto principal</div>
+                            </div>
+                            <div class="photo-actions">
+                                <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewEditPhoto(1)">👁️</button>
+                                <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removeEditPhoto(1)">🗑️</button>
+                            </div>
+                        </div>
+                        
+                        <div class="photo-slot" id="editPhotoSlot2" onclick="selectEditPhoto(2)">
+                            <img id="editPhotoPreview2" style="${currentEditPhotos[1] ? '' : 'display: none;'}" src="${currentEditPhotos[1] || ''}">
+                            <div class="photo-slot-content">
+                                <div class="photo-slot-number">2️⃣</div>
+                                <div class="photo-slot-text">Foto detalle</div>
+                            </div>
+                            <div class="photo-actions">
+                                <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewEditPhoto(2)">👁️</button>
+                                <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removeEditPhoto(2)">🗑️</button>
+                            </div>
+                        </div>
+                        
+                        <div class="photo-slot" id="editPhotoSlot3" onclick="selectEditPhoto(3)">
+                            <img id="editPhotoPreview3" style="${currentEditPhotos[2] ? '' : 'display: none;'}" src="${currentEditPhotos[2] || ''}">
+                            <div class="photo-slot-content">
+                                <div class="photo-slot-number">3️⃣</div>
+                                <div class="photo-slot-text">Foto extra</div>
+                            </div>
+                            <div class="photo-actions">
+                                <button type="button" class="photo-action-btn view" onclick="event.stopPropagation(); previewEditPhoto(3)">👁️</button>
+                                <button type="button" class="photo-action-btn delete" onclick="event.stopPropagation(); removeEditPhoto(3)">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Estado</label>
+                        <select id="editEstado">
+                            <option value="">Seleccionar...</option>
+                            <option value="Nuevo">Nuevo</option>
+                            <option value="Muy bueno">Muy bueno</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Acción</label>
+                        <select id="editAccion">
+                            <option value="">Seleccionar...</option>
+                            <option value="Mantener">Mantener</option>
+                            <option value="Vender">Vender</option>
+                            <option value="Donar">Donar</option>
+                            <option value="Tirar">Tirar</option>
+                            <option value="Reparar">Reparar</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cantidad</label>
+                        <input type="number" id="editCantidad" min="1" value="${item.cantidad}">
+                    </div>
+                    <div class="form-group">
+                        <label>Precio (€)</label>
+                        <input type="number" id="editPrecio" step="0.01" min="0" value="${item.precio}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Notas</label>
+                    <textarea id="editNotas">${item.notas || ''}</textarea>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-primary" onclick="guardarEdicion()">💾 Guardar cambios</button>
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+                </div>
+            `;
+
+            // Establecer valores actuales
+            document.getElementById('editEstancia').value = item.estancia;
+            document.getElementById('editCategoria').value = item.categoria || '';
+            document.getElementById('editEstado').value = item.estado || '';
+            document.getElementById('editAccion').value = item.accion || '';
+            
+            // Actualizar slots de fotos
+            for (let i = 1; i <= 3; i++) {
+                if (currentEditPhotos[i - 1]) {
+                    document.getElementById(`editPhotoSlot${i}`).classList.add('has-photo');
+                }
+                
+                // Configurar inputs de fotos
+                document.getElementById(`editPhotoInput${i}`).addEventListener('change', function(e) {
+                    handleEditPhotoSelect(e, i);
+                });
+            }
+
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        // Funciones para edición de fotos
+        function selectEditPhoto(slot) {
+            if (!currentEditPhotos[slot - 1]) {
+                document.getElementById(`editPhotoInput${slot}`).click();
+            }
+        }
+
+        function handleEditPhotoSelect(e, slot) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    currentEditPhotos[slot - 1] = event.target.result;
+                    actualizarEditPhotoSlot(slot, event.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function actualizarEditPhotoSlot(slot, imageSrc) {
+            const photoSlot = document.getElementById(`editPhotoSlot${slot}`);
+            const photoPreview = document.getElementById(`editPhotoPreview${slot}`);
+            
+            if (imageSrc) {
+                photoPreview.src = imageSrc;
+                photoPreview.style.display = 'block';
+                photoSlot.classList.add('has-photo');
+            } else {
+                photoPreview.src = '';
+                photoPreview.style.display = 'none';
+                photoSlot.classList.remove('has-photo');
+            }
+        }
+
+        function removeEditPhoto(slot) {
+            currentEditPhotos[slot - 1] = null;
+            actualizarEditPhotoSlot(slot, null);
+        }
+
+        function previewEditPhoto(slot) {
+            if (currentEditPhotos[slot - 1]) {
+                viewingPhotos = [currentEditPhotos[slot - 1]];
+                currentPhotoIndex = 0;
+                mostrarFotoModal();
+            }
+        }
+
+        // Guardar edición
+        function guardarEdicion() {
+            const index = inventory.findIndex(i => i.id === editingId);
+            if (index === -1) return;
+
+            // Limpiar fotos antiguas del localStorage
+            if (inventory[index].photos) {
+                inventory[index].photos.forEach((photo, photoIndex) => {
+                    if (photo && photo !== currentEditPhotos[photoIndex]) {
+                        localStorage.removeItem(`photo_${editingId}_${photoIndex}`);
+                    }
+                });
+            }
+
+            inventory[index] = {
+                ...inventory[index],
+                estancia: document.getElementById('editEstancia').value,
+                categoria: document.getElementById('editCategoria').value,
+                descripcion: document.getElementById('editDescripcion').value,
+                estado: document.getElementById('editEstado').value,
+                accion: document.getElementById('editAccion').value,
+                cantidad: parseInt(document.getElementById('editCantidad').value) || 1,
+                precio: parseFloat(document.getElementById('editPrecio').value) || 0,
+                photos: [...currentEditPhotos],
+                notas: document.getElementById('editNotas').value,
+                fechaModificacion: new Date().toISOString()
+            };
+
+            guardarInventario();
+            renderizarTabla();
+            actualizarEstadisticas();
+            actualizarFiltros();
+            cerrarModal();
+            
+            const photosCount = currentEditPhotos.filter(p => p).length;
+            mostrarToast(`✅ Objeto actualizado con ${photosCount} foto(s)`);
+        }
+
+        // Cerrar modal
+        function cerrarModal() {
+            document.getElementById('editModal').style.display = 'none';
+            editingId = null;
+            currentEditPhotos = [null, null, null];
+        }
+
+        // Eliminar item
+        function eliminarItem(id) {
+            if (confirm(`¿Estás seguro de que deseas eliminar el objeto ${id}?`)) {
+                const item = inventory.find(i => i.id === id);
+                
+                // Limpiar fotos del localStorage
+                if (item && item.photos) {
+                    item.photos.forEach((photo, index) => {
+                        if (photo) {
+                            localStorage.removeItem(`photo_${id}_${index}`);
+                        }
+                    });
+                }
+                
+                inventory = inventory.filter(item => item.id !== id);
+                filteredInventory = filteredInventory.filter(item => item.id !== id);
+                guardarInventario();
+                renderizarTabla();
+                actualizarEstadisticas();
+                actualizarFiltros();
+                
+                mostrarToast('🗑️ Objeto eliminado');
+            }
+        }
+
+        // Confirmar borrado total
+        function confirmarBorradoTotal() {
+            if (confirm('⚠️ ¿Estás seguro de que deseas BORRAR TODO el inventario? Esta acción no se puede deshacer.')) {
+                if (confirm('⚠️ ÚLTIMA CONFIRMACIÓN: Se borrarán TODOS los ' + inventory.length + ' objetos. ¿Continuar?')) {
+                    // Limpiar todas las fotos del localStorage
+                    inventory.forEach(item => {
+                        if (item.photos) {
+                            item.photos.forEach((photo, index) => {
+                                if (photo) {
+                                    localStorage.removeItem(`photo_${item.id}_${index}`);
+                                }
+                            });
+                        }
+                    });
+                    
+                    inventory = [];
+                    filteredInventory = [];
+                    guardarInventario();
+                    renderizarTabla();
+                    actualizarEstadisticas();
+                    actualizarFiltros();
+                    
+                    mostrarToast('🗑️ Inventario borrado completamente');
+                }
+            }
+        }
+
+        // Mostrar resumen
+        function mostrarResumen() {
+            const modal = document.getElementById('summaryModal');
+            const content = document.getElementById('summaryContent');
+
+            // Calcular estadísticas
+            const estanciasCount = {};
+            const categoriasCount = {};
+            const estadosCount = {};
+            const accionesCount = {};
+
+            inventory.forEach(item => {
+                estanciasCount[item.estancia] = (estanciasCount[item.estancia] || 0) + 1;
+                if (item.categoria) categoriasCount[item.categoria] = (categoriasCount[item.categoria] || 0) + 1;
+                if (item.estado) estadosCount[item.estado] = (estadosCount[item.estado] || 0) + 1;
+                if (item.accion) accionesCount[item.accion] = (accionesCount[item.accion] || 0) + 1;
+            });
+
+            const valorTotal = inventory.reduce((sum, item) => sum + (item.cantidad * item.precio), 0);
+            const cantidadTotal = inventory.reduce((sum, item) => sum + item.cantidad, 0);
+            const totalPhotos = inventory.reduce((sum, item) => {
+                return sum + (item.photos ? item.photos.filter(p => p).length : 0);
+            }, 0);
+            const itemsWithPhotos = inventory.filter(item => 
+                item.photos && item.photos.filter(p => p).length > 0
+            ).length;
+
+            content.innerHTML = `
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <h4>📍 Por Estancia</h4>
+                        ${Object.entries(estanciasCount)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([key, value]) => `
+                                <div class="summary-item">
+                                    <span>${key}</span>
+                                    <span class="summary-count">${value}</span>
+                                </div>
+                            `).join('')}
+                    </div>
+                    
+                    <div class="summary-card">
+                        <h4>📦 Por Categoría</h4>
+                        ${Object.entries(categoriasCount)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([key, value]) => `
+                                <div class="summary-item">
+                                    <span>${key}</span>
+                                    <span class="summary-count">${value}</span>
+                                </div>
+                            `).join('')}
+                    </div>
+                    
+                    <div class="summary-card">
+                        <h4>✨ Por Estado</h4>
+                        ${Object.entries(estadosCount)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([key, value]) => `
+                                <div class="summary-item">
+                                    <span>${key}</span>
+                                    <span class="summary-count">${value}</span>
+                                </div>
+                            `).join('')}
+                    </div>
+                    
+                    <div class="summary-card">
+                        <h4>🎯 Por Acción</h4>
+                        ${Object.entries(accionesCount)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([key, value]) => `
+                                <div class="summary-item">
+                                    <span>${key}</span>
+                                    <span class="summary-count">${value}</span>
+                                </div>
+                            `).join('')}
+                    </div>
+                </div>
+                
+                <div class="stats" style="margin-top: 20px;">
+                    <div class="stat-card">
+                        <div class="stat-number">${inventory.length}</div>
+                        <div class="stat-label">Objetos únicos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${cantidadTotal}</div>
+                        <div class="stat-label">Cantidad total</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${valorTotal.toFixed(2)}€</div>
+                        <div class="stat-label">Valor total</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${totalPhotos}</div>
+                        <div class="stat-label">Total de fotos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">${itemsWithPhotos}</div>
+                        <div class="stat-label">Objetos con fotos</div>
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        // Cerrar resumen
+        function cerrarResumen() {
+            document.getElementById('summaryModal').style.display = 'none';
+        }
+
+        // Exportar a Excel con imágenes
+        async function exportarExcel() {
+            mostrarToast('⏳ Generando Excel con imágenes...');
+            
+            try {
+                // Crear libro de trabajo
+                const wb = XLSX.utils.book_new();
+                
+                // Preparar datos
+                const data = [
+                    ['ID', 'Estancia', 'Categoría', 'Descripción', 'Estado', 'Acción', 'Cantidad', 'Precio', 'Total', 'Notas', 'Fecha Alta', 'Nº Fotos']
+                ];
+                
+                inventory.forEach(item => {
+                    const photoCount = item.photos ? item.photos.filter(p => p).length : 0;
+                    data.push([
+                        item.id,
+                        item.estancia,
+                        item.categoria || '',
+                        item.descripcion,
+                        item.estado || '',
+                        item.accion || '',
+                        item.cantidad,
+                        item.precio,
+                        (item.cantidad * item.precio).toFixed(2),
+                        item.notas || '',
+                        item.fechaAlta ? new Date(item.fechaAlta).toLocaleDateString('es-ES') : '',
+                        photoCount
+                    ]);
+                });
+                
+                // Crear hoja principal
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // Ajustar anchos de columna
+                ws['!cols'] = [
+                    {wch: 8},  // ID
+                    {wch: 20}, // Estancia
+                    {wch: 15}, // Categoría
+                    {wch: 30}, // Descripción
+                    {wch: 12}, // Estado
+                    {wch: 12}, // Acción
+                    {wch: 8},  // Cantidad
+                    {wch: 10}, // Precio
+                    {wch: 10}, // Total
+                    {wch: 30}, // Notas
+                    {wch: 12}, // Fecha Alta
+                    {wch: 10}  // Nº Fotos
+                ];
+                
+                XLSX.utils.book_append_sheet(wb, ws, "Inventario");
+                
+                // Crear hoja de resumen
+                const totalPhotos = inventory.reduce((sum, item) => {
+                    return sum + (item.photos ? item.photos.filter(p => p).length : 0);
+                }, 0);
+                
+                const summaryData = [
+                    ['RESUMEN DEL INVENTARIO'],
+                    [''],
+                    ['Total de objetos', inventory.length],
+                    ['Total de estancias', [...new Set(inventory.map(item => item.estancia))].length],
+                    ['Valor total', inventory.reduce((sum, item) => sum + (item.cantidad * item.precio), 0).toFixed(2) + '€'],
+                    ['Total de fotografías', totalPhotos],
+                    ['Objetos con fotos', inventory.filter(item => item.photos && item.photos.filter(p => p).length > 0).length],
+                    [''],
+                    ['POR ESTANCIA', 'CANTIDAD']
+                ];
+                
+                const estanciasCount = {};
+                inventory.forEach(item => {
+                    estanciasCount[item.estancia] = (estanciasCount[item.estancia] || 0) + 1;
+                });
+                
+                Object.entries(estanciasCount)
+                    .sort((a, b) => b[1] - a[1])
+                    .forEach(([key, value]) => {
+                        summaryData.push([key, value]);
+                    });
+                
+                const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+                wsSummary['!cols'] = [{wch: 25}, {wch: 15}];
+                
+                XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen");
+                
+                // Generar archivo
+                const wbout = XLSX.write(wb, {bookType: 'xlsx', type: 'array'});
+                const blob = new Blob([wbout], {type: 'application/octet-stream'});
+                
+                // Descargar archivo
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `inventario_boadilla_${new Date().toISOString().split('T')[0]}.xlsx`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Si hay fotos, generar archivo HTML complementario
+                const itemsWithPhotos = inventory.filter(item => 
+                    item.photos && item.photos.filter(p => p).length > 0
+                );
+                
+                if (itemsWithPhotos.length > 0) {
+                    generarVisorFotos(itemsWithPhotos);
+                }
+                
+                mostrarToast('✅ Excel exportado correctamente');
+                
+            } catch (error) {
+                console.error('Error exportando Excel:', error);
+                mostrarToast('❌ Error al exportar Excel');
+            }
+        }
+
+        // Generar visor de fotos HTML
+        function generarVisorFotos(itemsWithPhotos) {
+            const html = `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fotos - Inventario Casa Boadilla</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        .item {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .item-photos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .item img:hover {
+            transform: scale(1.05);
+        }
+        .item-id {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+        .item-description {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-details {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        .photo-count {
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            color: #666;
+            display: inline-block;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>📷 Galería de Fotos - Inventario Casa Boadilla</h1>
+    <p style="text-align: center;">Generado el ${new Date().toLocaleDateString('es-ES')} - ${itemsWithPhotos.length} objetos con fotos</p>
+    <div class="gallery">
+        ${itemsWithPhotos.map(item => {
+            const photos = item.photos.filter(p => p);
+            return `
+            <div class="item">
+                <div class="item-photos">
+                    ${photos.map((photo, index) => `
+                        <img src="${photo}" alt="${item.descripcion} - Foto ${index + 1}" onclick="window.open('${photo}', '_blank')">
+                    `).join('')}
+                </div>
+                <span class="item-id">${item.id}</span>
+                <span class="photo-count">${photos.length} foto${photos.length > 1 ? 's' : ''}</span>
+                <div class="item-description">${item.descripcion}</div>
+                <div class="item-details">
+                    📍 ${item.estancia}<br>
+                    ${item.categoria ? `📦 ${item.categoria}<br>` : ''}
+                    ${item.estado ? `Estado: ${item.estado}<br>` : ''}
+                    ${item.precio ? `💰 ${item.precio}€ x ${item.cantidad} = ${(item.precio * item.cantidad).toFixed(2)}€<br>` : ''}
+                    ${item.accion ? `🎯 Acción: ${item.accion}` : ''}
+                </div>
+            </div>
+            `;
+        }).join('')}
+    </div>
+</body>
+</html>
+            `;
+            
+            const blob = new Blob([html], {type: 'text/html'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `fotos_inventario_${new Date().toISOString().split('T')[0]}.html`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            mostrarToast('📸 Visor de fotos generado');
+        }
+
+        // Mostrar toast
+        function mostrarToast(mensaje) {
+            const toast = document.getElementById('toast');
+            toast.textContent = mensaje;
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // Cerrar modales con ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                cerrarModal();
+                cerrarResumen();
+                cerrarFotoModal();
+            }
+        });
+
+        // Cerrar modales al hacer clic fuera
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) cerrarModal();
+        });
+
+        document.getElementById('summaryModal').addEventListener('click', function(e) {
+            if (e.target === this) cerrarResumen();
+        });
+    </script>
+</body>
+</html>
